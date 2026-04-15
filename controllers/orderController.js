@@ -5,16 +5,6 @@ const db = require('../utils/db');
 class OrderController {
   static async getAllOrders(req, res) {
     try {
-      const orders = await Order.find();
-      res.json(orders);
-    } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
-    }
-  }
-  
-  static async getAllOrders(req, res) {
-    try {
       const limit = req.query.limit || 100;
       const orders = await Order.find().limit(parseInt(limit));
       res.json(orders);
@@ -110,34 +100,10 @@ class OrderController {
   static async getUserOrders(req, res) {
     try {
       const userId = req.params.userId;
-      const orders = await Order.findByUserId(userId);
-      
-      res.json(orders);
-    } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
-    }
-  }
-  
-  static async getUserOrders(req, res) {
-    try {
-      const userId = req.params.userId;
       const limit = req.query.limit || 50;
       const orders = await Order.find({ userId: userId }).limit(parseInt(limit));
       
       res.json(orders);
-    } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
-    }
-  }
-  
-  static async getRevenue(req, res) {
-    try {
-      const result = await Order.getTotalRevenue();
-      const totalRevenue = result.length > 0 ? result[0].total : 0;
-      
-      res.json({ totalRevenue });
     } catch (error) {
       console.log(error);
       res.status(500).json({ error: 'Server error' });
@@ -156,26 +122,6 @@ class OrderController {
         
         const totalRevenue = results[0]?.total || 0;
         res.json({ totalRevenue });
-      });
-    } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
-    }
-  }
-  
-  static async calculateStats(req, res) {
-    try {
-      const totalOrders = await Order.countDocuments();
-      const pendingOrders = await Order.countDocuments({ status: 'pending' });
-      const deliveredOrders = await Order.countDocuments({ status: 'delivered' });
-      
-      const completionRate = totalOrders > 0 ? (deliveredOrders / totalOrders) * 100 : 0;
-      
-      res.json({
-        totalOrders,
-        pendingOrders,
-        deliveredOrders,
-        completionRate
       });
     } catch (error) {
       console.log(error);

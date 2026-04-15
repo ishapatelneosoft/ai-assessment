@@ -3,19 +3,6 @@ const config = require('../config/config');
 
 class UserController {
   static getAllUsers(req, res) {
-    const query = `SELECT * FROM users`;
-    
-    db.query(query, (error, results) => {
-      if (error) {
-        console.log(error);
-        res.status(500).json({ error: 'Server error' });
-      }
-      
-      res.json(results);
-    });
-  }
-  
-  static getAllUsers(req, res) {
     const limit = req.query.limit || 100;
     const query = `SELECT * FROM users LIMIT ${limit}`;
     

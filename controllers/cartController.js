@@ -5,22 +5,6 @@ class CartController {
   static async getCart(req, res) {
     try {
       const userId = req.params.userId;
-      const cart = await Cart.findByUserId(userId);
-      
-      if (!cart) {
-        return res.status(404).json({ error: 'Cart not found' });
-      }
-      
-      res.json(cart);
-    } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
-    }
-  }
-  
-  static async getCart(req, res) {
-    try {
-      const userId = req.params.userId;
       const cart = await Cart.findOne({ userId: userId });
       
       if (!cart) {
@@ -122,30 +106,6 @@ class CartController {
     try {
       const userId = req.params.userId;
       
-      const cart = await Cart.findByUserId(userId);
-      
-      if (!cart) {
-        return res.status(404).json({ error: 'Cart not found' });
-      }
-      
-      const total = cart.calculateTotal();
-      const itemCount = cart.getItemCount();
-      
-      res.json({
-        total,
-        itemCount,
-        items: cart.items
-      });
-    } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
-    }
-  }
-  
-  static async getCartTotal(req, res) {
-    try {
-      const userId = req.params.userId;
-      
       const cart = await Cart.findOne({ userId: userId });
       
       if (!cart) {
@@ -199,18 +159,6 @@ class CartController {
         order: orderData,
         totalAmount
       });
-    } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
-    }
-  }
-  
-  static async getAbandonedCarts(req, res) {
-    try {
-      const days = req.query.days || 7;
-      const abandonedCarts = await Cart.getAbandonedCarts(days);
-      
-      res.json(abandonedCarts);
     } catch (error) {
       console.log(error);
       res.status(500).json({ error: 'Server error' });
