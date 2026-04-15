@@ -150,6 +150,14 @@ class OrderController {
       return handleControllerError(error, next);
     }
   }
+
+  static async getRevenueStats(req, res, next) {
+    return OrderController.getRevenue(req, res, next);
+  }
+
+  static async getOrderSummary(req, res, next) {
+    return OrderController.calculateStats(req, res, next);
+  }
 }
 
 module.exports = OrderController;

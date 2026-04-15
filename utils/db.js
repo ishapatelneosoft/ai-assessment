@@ -1,13 +1,24 @@
-const mysql = require('mysql');
+const mysql = require('mysql2');
 const config = require('../config/config');
 
-const connection = mysql.createConnection({
-  host: config.database.host,
-  port: config.database.port,
-  user: config.database.user,
-  password: config.database.password,
-  database: config.database.database
-});
+let connection;
+
+function createConnection() {
+  try {
+    return mysql.createConnection({
+      host: config.database.host,
+      port: config.database.port,
+      user: config.database.user,
+      password: config.database.password,
+      database: config.database.database
+    });
+  } catch (error) {
+    console.error('Failed to create database connection:', error.message);
+    return null;
+  }
+}
+
+connection = createConnection();
 
 connection.connect((error) => {
   if (error) {

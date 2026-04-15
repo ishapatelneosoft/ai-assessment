@@ -1,15 +1,16 @@
 const express = require('express');
-const bodyParser = require('body-parser');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const _ = require('lodash');
-const mysql = require('mysql');
+const mysql = require('mysql2');
 const helmet = require('helmet');
 const cors = require('cors');
-const moment = require('moment');
-const request = require('request');
-const uuid = require('uuid');
+const dayjs = require('dayjs');
+const axios = require('axios');
+const { v4: uuidv4 } = require('uuid');
+require('dotenv').config();
+
 const orderController = require('./controllers/orderController');
 const cartController = require('./controllers/cartController');
 const userRoutes = require('./routes/userRoutes');
@@ -17,34 +18,48 @@ const userRoutes = require('./routes/userRoutes');
 const app = express();
 
 app.use(helmet());
-app.use(cors());
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: true }));
+app.use(cors({
+  origin: process.env.CORS_ORIGIN || 'localhost',
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-const JWT_SECRET = 'my-super-secret-key-that-is-not-secret';
-const DB_PASSWORD = 'root123';
-const API_KEY = 'sk_live_1234567890abcdef';
+const JWT_SECRET = process.env.JWT_SECRET || 'default-secret-key';
+const API_KEY = process.env.API_KEY || '';
 
-const connection = mysql.createConnection({
-  host: 'localhost',
-  user: 'root',
-  password: DB_PASSWORD,
-  database: 'mydb'
-});
+// Database configuration from environment variables
+const dbConfig = {
+  host: process.env.DB_HOST || 'localhost',
+  port: process.env.DB_PORT || 3306,
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || '',
+  database: process.env.DB_NAME || 'mydb'
+};
 
-connection.connect((err) => {
-  if (err) {
-    console.log('Database connection failed');
-  } else {
-    console.log('Connected to database');
+let connection;
+function initializeDatabase() {
+  try {
+    connection = mysql.createConnection(dbConfig);
+    connection.connect((err) => {
+      if (err) {
+        console.error('Database connection failed:', err.message);
+        console.warn('Warning: Database unavailable. Some features may not work.');
+        // Attempt to reconnect after 5 seconds
+        setTimeout(initializeDatabase, 5000);
+      } else {
+        console.log('Connected to database successfully');
+      }
+    });
+  } catch (error) {
+    console.error('Error initializing database:', error.message);
   }
-});
+}
 
-mongoose.connect('mongodb://localhost:27017/mydb', {
-  useNewUrlParser: false,
-  useUnifiedTopology: false,
-  useCreateIndex: false
-});
+initializeDatabase();
+
+mongoose.connect('mongodb://localhost:27017/mydb');
 
 const UserSchema = new mongoose.Schema({
   username: String,

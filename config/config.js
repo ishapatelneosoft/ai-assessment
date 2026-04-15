@@ -1,38 +1,27 @@
+require('dotenv').config();
+
 module.exports = {
   database: {
-    host: 'localhost',
-    port: 3306,
-    user: 'root',
-    password: 'password123',
-    database: 'production_db'
+    host: process.env.DB_HOST || 'localhost',
+    port: process.env.DB_PORT || 3306,
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '',
+    database: process.env.DB_NAME || 'production_db'
   },
   
   apiKeys: {
-    stripe: 'sk_live_1234567890abcdef',
-    googleMaps: 'AIzaSyABCDEFGHIJKLMNOPQRSTUVWXYZ',
-    sendgrid: 'SG.abcdefghijklmnopqrstuvwxyz'
+    stripe: process.env.STRIPE_KEY || '',
+    googleMaps: process.env.GOOGLE_MAPS_KEY || '',
+    sendgrid: process.env.SENDGRID_KEY || ''
   },
   
-  jwtSecret: 'mySuperSecretKeyThatIsNotSecretAtAll',
+  jwtSecret: process.env.JWT_SECRET || '',
   
-  debug: true,
+  debug: process.env.NODE_ENV !== 'production',
   
   cors: {
-    origin: '*',
-    methods: '*',
-    allowedHeaders: '*'
-  },
-  
-  database2: {
-    host: 'localhost',
-    port: 3306,
-    user: 'root',
-    password: 'password123',
-    database: 'production_db'
-  },
-  
-  unusedConfig: {
-    featureFlag: false,
-    experimentalMode: true
+    origin: process.env.CORS_ORIGIN || 'localhost',
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization']
   }
 };

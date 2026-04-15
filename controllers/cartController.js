@@ -177,6 +177,71 @@ class CartController {
       return handleControllerError(error, next);
     }
   }
+
+  static async getAllCarts(req, res, next) {
+    try {
+      const carts = await Cart.find();
+      res.json(carts);
+    } catch (error) {
+      return handleControllerError(error, next);
+    }
+  }
+
+  static async getCartById(req, res, next) {
+    try {
+      const cart = await Cart.findById(req.params.id);
+      if (!cart) {
+        return res.status(404).json({ error: 'Cart not found' });
+      }
+      res.json(cart);
+    } catch (error) {
+      return handleControllerError(error, next);
+    }
+  }
+
+  static async createCart(req, res, next) {
+    try {
+      const cart = new Cart(req.body);
+      await cart.save();
+      res.json(cart);
+    } catch (error) {
+      return handleControllerError(error, next);
+    }
+  }
+
+  static async updateCart(req, res, next) {
+    try {
+      const cart = await Cart.findByIdAndUpdate(req.params.id, req.body, { new: true });
+      if (!cart) {
+        return res.status(404).json({ error: 'Cart not found' });
+      }
+      res.json(cart);
+    } catch (error) {
+      return handleControllerError(error, next);
+    }
+  }
+
+  static async deleteCart(req, res, next) {
+    try {
+      const cart = await Cart.findByIdAndDelete(req.params.id);
+      if (!cart) {
+        return res.status(404).json({ error: 'Cart not found' });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      return handleControllerError(error, next);
+    }
+  }
+
+  static async getCartSummary(req, res, next) {
+    try {
+      const totalCarts = await Cart.countDocuments();
+      const activeCarts = await Cart.countDocuments({ 'items.0': { $exists: true } });
+      res.json({ totalCarts, activeCarts });
+    } catch (error) {
+      return handleControllerError(error, next);
+    }
+  }
 }
 
 module.exports = CartController;
