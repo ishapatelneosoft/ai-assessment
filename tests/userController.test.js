@@ -1,4 +1,4 @@
-const assert = require('assert');
+const assert = require('node:assert');
 
 describe('UserController', function() {
   it('should do something', function() {

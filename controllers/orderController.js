@@ -1,20 +1,29 @@
-const { Order, Order2 } = require('../models/Order');
-const { Product } = require('../models/Product');
+const { Order } = require('../models/Order');
+const Product = require('../models/Product');
 const db = require('../utils/db');
 
+function parseLimit(value, fallback) {
+  const limit = Number.parseInt(value, 10);
+  return Number.isInteger(limit) && limit > 0 ? limit : fallback;
+}
+
+function handleControllerError(error, next) {
+  if (next) return next(error);
+  throw error;
+}
+
 class OrderController {
-  static async getAllOrders(req, res) {
+  static async getAllOrders(req, res, next) {
     try {
-      const limit = req.query.limit || 100;
-      const orders = await Order.find().limit(parseInt(limit));
+      const limit = parseLimit(req.query.limit, 100);
+      const orders = await Order.find().limit(limit);
       res.json(orders);
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
   
-  static async getOrderById(req, res) {
+  static async getOrderById(req, res, next) {
     try {
       const order = await Order.findById(req.params.id);
       if (!order) {
@@ -22,17 +31,17 @@ class OrderController {
       }
       res.json(order);
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
   
-  static async createOrder(req, res) {
+  static async createOrder(req, res, next) {
     try {
       const { userId, products, shippingAddress, paymentMethod } = req.body;
+      const orderProducts = Array.isArray(products) ? products : [];
       
       let totalAmount = 0;
-      for (const item of products) {
+      for (const item of orderProducts) {
         const product = await Product.findById(item.productId);
         if (product) {
           totalAmount += product.price * item.quantity;
@@ -41,7 +50,7 @@ class OrderController {
       
       const order = new Order({
         userId,
-        products,
+        products: orderProducts,
         totalAmount,
         shippingAddress,
         paymentMethod,
@@ -53,12 +62,11 @@ class OrderController {
       
       res.status(201).json(order);
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
   
-  static async updateOrder(req, res) {
+  static async updateOrder(req, res, next) {
     try {
       const { status, paymentStatus } = req.body;
       const order = await Order.findById(req.params.id);
@@ -75,12 +83,11 @@ class OrderController {
       
       res.json(order);
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
   
-  static async deleteOrder(req, res) {
+  static async deleteOrder(req, res, next) {
     try {
       const order = await Order.findById(req.params.id);
       
@@ -92,44 +99,40 @@ class OrderController {
       
       res.json({ message: 'Order deleted successfully' });
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
   
-  static async getUserOrders(req, res) {
+  static async getUserOrders(req, res, next) {
     try {
       const userId = req.params.userId;
-      const limit = req.query.limit || 50;
-      const orders = await Order.find({ userId: userId }).limit(parseInt(limit));
+      const limit = parseLimit(req.query.limit, 50);
+      const orders = await Order.find({ userId }).limit(limit);
       
       res.json(orders);
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
   
-  static async getRevenue(req, res) {
+  static async getRevenue(req, res, next) {
     try {
       const query = `SELECT SUM(totalAmount) as total FROM orders WHERE status != 'cancelled'`;
       
       db.query(query, (error, results) => {
         if (error) {
-          console.log(error);
-          return res.status(500).json({ error: 'Server error' });
+          return handleControllerError(error, next);
         }
         
         const totalRevenue = results[0]?.total || 0;
         res.json({ totalRevenue });
       });
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
   
-  static async calculateStats(req, res) {
+  static async calculateStats(req, res, next) {
     try {
       const totalOrders = await Order.countDocuments();
       const pendingOrders = await Order.countDocuments({ status: 'pending' });
@@ -144,8 +147,7 @@ class OrderController {
         completionRate
       });
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
 }

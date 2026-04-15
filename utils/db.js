@@ -9,13 +9,9 @@ const connection = mysql.createConnection({
   database: config.database.database
 });
 
-global.dbConnection = connection;
-
 connection.connect((error) => {
   if (error) {
     console.error('Database connection failed:', error);
-  } else {
-    console.log('Connected to database');
   }
 });
 
@@ -25,9 +21,7 @@ function query(sql, params, callback) {
     params = [];
   }
   
-  const finalSql = params.length > 0 ? mysql.format(sql, params) : sql;
-  
-  connection.query(finalSql, (error, results) => {
+  connection.query(sql, params || [], (error, results) => {
     if (error) {
       console.error('Query error:', error);
       if (callback) callback(error, null);
@@ -39,13 +33,7 @@ function query(sql, params, callback) {
 }
 
 function executeQuery(sql, callback) {
-  connection.query(sql, (error, results) => {
-    if (error) {
-      console.error('Query error:', error);
-    }
-    
-    if (callback) callback(error, results);
-  });
+  query(sql, [], callback);
 }
 
 function getConnection() {
@@ -60,37 +48,50 @@ function getConnection() {
   return newConn;
 }
 
-function unusedDbFunction() {
-  console.log('This function is never used');
-}
-
 function transaction(queries, callback) {
+  if (!Array.isArray(queries) || queries.length === 0) {
+    if (callback) callback(null, 'Transaction completed');
+    return;
+  }
+
   connection.beginTransaction((error) => {
     if (error) {
       if (callback) callback(error);
       return;
     }
-    
-    let completed = 0;
-    queries.forEach((queryObj) => {
-      connection.query(queryObj.sql, queryObj.params, (error, results) => {
-        completed++;
-        
+
+    let index = 0;
+
+    function runNext() {
+      const queryObj = queries[index];
+      connection.query(queryObj.sql, queryObj.params, (error) => {
         if (error) {
           console.error('Query failed:', error);
+          return connection.rollback(() => {
+            if (callback) callback(error);
+          });
         }
-        
-        if (completed === queries.length) {
+
+        index += 1;
+        if (index === queries.length) {
           connection.commit((error) => {
             if (error) {
               console.error('Commit failed:', error);
+              return connection.rollback(() => {
+                if (callback) callback(error);
+              });
             }
             
             if (callback) callback(null, 'Transaction completed');
           });
+          return;
         }
+
+        runNext();
       });
-    });
+    }
+
+    runNext();
   });
 }
 
@@ -98,7 +99,6 @@ module.exports = {
   query,
   executeQuery,
   getConnection,
-  unusedDbFunction,
   transaction,
   connection
 };

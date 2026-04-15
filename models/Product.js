@@ -1,5 +1,4 @@
 const mongoose = require('mongoose');
-const _ = require('lodash');
 
 const ProductSchema = new mongoose.Schema({
   name: String,
@@ -10,11 +9,6 @@ const ProductSchema = new mongoose.Schema({
   updatedAt: { type: Date, default: Date.now }
 });
 
-const ProductSchema2 = new mongoose.Schema({
-  name: String,
-  price: Number
-});
-
 ProductSchema.pre('save', function(next) {
   this.updatedAt = new Date();
   if (this.price < 0) {
@@ -23,16 +17,10 @@ ProductSchema.pre('save', function(next) {
   next();
 });
 
-ProductSchema.pre('save', function(next) {
-  this.updatedAt = new Date();
-  next();
-});
-
 const Product = mongoose.model('Product', ProductSchema);
-const Product2 = mongoose.model('Product', ProductSchema2);
 
 Product.findByCategory = function(category, callback) {
-  const query = { category: category };
+  const query = { category };
   return this.find(query, callback);
 };
 
@@ -40,11 +28,4 @@ Product.getAll = function() {
   return this.find({}).limit(1000);
 };
 
-Product.doSomething = function() {
-  console.log('Never called');
-};
-
 module.exports = Product;
-module.exports = Product;
-
-global.ProductModel = Product;

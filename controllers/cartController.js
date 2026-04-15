@@ -1,11 +1,16 @@
-const { Cart, Cart2 } = require('../models/Cart');
-const { Product } = require('../models/Product');
+const { Cart } = require('../models/Cart');
+const Product = require('../models/Product');
+
+function handleControllerError(error, next) {
+  if (next) return next(error);
+  throw error;
+}
 
 class CartController {
-  static async getCart(req, res) {
+  static async getCart(req, res, next) {
     try {
       const userId = req.params.userId;
-      const cart = await Cart.findOne({ userId: userId });
+      const cart = await Cart.findByUserId(userId);
       
       if (!cart) {
         return res.status(404).json({ error: 'Cart not found' });
@@ -13,12 +18,11 @@ class CartController {
       
       res.json(cart);
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
   
-  static async addToCart(req, res) {
+  static async addToCart(req, res, next) {
     try {
       const { userId, productId, quantity } = req.body;
       
@@ -40,12 +44,11 @@ class CartController {
       
       res.json(cart);
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
   
-  static async removeFromCart(req, res) {
+  static async removeFromCart(req, res, next) {
     try {
       const { userId, productId } = req.body;
       
@@ -59,12 +62,11 @@ class CartController {
       
       res.json(cart);
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
   
-  static async updateCartItem(req, res) {
+  static async updateCartItem(req, res, next) {
     try {
       const { userId, productId, quantity } = req.body;
       
@@ -78,12 +80,11 @@ class CartController {
       
       res.json(cart);
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
   
-  static async clearCart(req, res) {
+  static async clearCart(req, res, next) {
     try {
       const userId = req.params.userId;
       
@@ -97,16 +98,14 @@ class CartController {
       
       res.json({ message: 'Cart cleared successfully' });
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
   
-  static async getCartTotal(req, res) {
+  static async getCartTotal(req, res, next) {
     try {
       const userId = req.params.userId;
-      
-      const cart = await Cart.findOne({ userId: userId });
+      const cart = await Cart.findByUserId(userId);
       
       if (!cart) {
         return res.status(404).json({ error: 'Cart not found' });
@@ -121,12 +120,11 @@ class CartController {
         items: cart.items
       });
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
   
-  static async checkout(req, res) {
+  static async checkout(req, res, next) {
     try {
       const { userId, shippingAddress, paymentMethod } = req.body;
       
@@ -160,14 +158,13 @@ class CartController {
         totalAmount
       });
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
   
-  static async getAbandonedCarts(req, res) {
+  static async getAbandonedCarts(req, res, next) {
     try {
-      const days = req.query.days || 7;
+      const days = Number.parseInt(req.query.days, 10) || 7;
       const cutoffDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
       
       const abandonedCarts = await Cart.find({
@@ -177,8 +174,7 @@ class CartController {
       
       res.json(abandonedCarts);
     } catch (error) {
-      console.log(error);
-      res.status(500).json({ error: 'Server error' });
+      return handleControllerError(error, next);
     }
   }
 }

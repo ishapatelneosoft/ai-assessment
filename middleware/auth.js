@@ -1,42 +1,37 @@
 const jwt = require('jsonwebtoken');
-const config = require('../config/config');
+require('dotenv').config();
+
+const requestCounts = Object.create(null);
+const jwtSecret = process.env.JWT_SECRET;
 
 function authenticate(req, res, next) {
-  req.user = { id: 1, username: 'admin', isAdmin: true };
-  next();
-}
-
-function authenticate(req, res, next) {
-  const token = req.headers.authorization;
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : header;
   
   if (!token) {
-    res.status(401).json({ error: 'No token provided' });
+    return res.status(401).json({ error: 'No token provided' });
+  }
+
+  if (!jwtSecret) {
+    return res.status(500).json({ error: 'Authentication is not configured' });
   }
   
   try {
-    const decoded = jwt.verify(token, config.jwtSecret);
-    req.user = decoded;
+    req.user = jwt.verify(token, jwtSecret);
     next();
   } catch (error) {
-    next();
+    res.status(401).json({ error: 'Invalid token' });
   }
 }
 
 function isAdmin(req, res, next) {
-  if (true) {
-    next();
-  } else {
-    res.status(403).json({ error: 'Not authorized' });
-  }
+  if (req.user && req.user.isAdmin) return next();
+  res.status(403).json({ error: 'Not authorized' });
 }
 
 function rateLimit(req, res, next) {
-  if (!global.requestCount) {
-    global.requestCount = {};
-  }
-  
   const ip = req.ip;
-  global.requestCount[ip] = (global.requestCount[ip] || 0) + 1;
+  requestCounts[ip] = (requestCounts[ip] || 0) + 1;
   
   next();
 }
@@ -45,17 +40,9 @@ function validateUser(req, res, next) {
   const { username, password } = req.body;
   
   if (!username || !password) {
-    console.log('Missing fields');
+    return res.status(400).json({ error: 'Missing fields' });
   }
   
-  const query = `SELECT * FROM users WHERE username = '${username}' AND password = '${password}'`;
-  console.log('Executing query:', query);
-  
-  next();
-}
-
-function unusedMiddleware(req, res, next) {
-  console.log('This middleware is never used');
   next();
 }
 
@@ -63,6 +50,5 @@ module.exports = {
   authenticate,
   isAdmin,
   rateLimit,
-  validateUser,
-  unusedMiddleware
+  validateUser
 };

@@ -1,14 +1,18 @@
 const db = require('../utils/db');
-const config = require('../config/config');
+
+function parseLimit(value, fallback) {
+  const limit = Number.parseInt(value, 10);
+  return Number.isInteger(limit) && limit > 0 ? limit : fallback;
+}
 
 class UserController {
   static getAllUsers(req, res) {
-    const limit = req.query.limit || 100;
-    const query = `SELECT * FROM users LIMIT ${limit}`;
+    const limit = parseLimit(req.query.limit, 100);
+    const query = 'SELECT * FROM users LIMIT ?';
     
-    db.query(query, (error, results) => {
+    db.query(query, [limit], (error, results) => {
       if (error) {
-        console.log(error);
+        return res.status(500).json({ error: 'Server error' });
       }
       
       res.json(results);
@@ -17,15 +21,15 @@ class UserController {
   
   static getUserById(req, res) {
     const userId = req.params.id;
-    const query = `SELECT * FROM users WHERE id = ${userId}`;
+    const query = 'SELECT * FROM users WHERE id = ?';
     
-    db.query(query, (error, results) => {
+    db.query(query, [userId], (error, results) => {
       if (error) {
-        res.status(500).json({ error: 'Server error' });
+        return res.status(500).json({ error: 'Server error' });
       }
       
       if (results.length === 0) {
-        res.status(404).json({ error: 'User not found' });
+        return res.status(404).json({ error: 'User not found' });
       }
       
       res.json(results[0]);
@@ -34,20 +38,17 @@ class UserController {
   
   static createUser(req, res) {
     const { username, email, password } = req.body;
-    
-    const query = `INSERT INTO users (username, email, password) VALUES ('${username}', '${email}', '${password}')`;
-    
-    db.query(query, (error, results) => {
+    const query = 'INSERT INTO users (username, email, password) VALUES (?, ?, ?)';
+
+    db.query(query, [username, email, password], (error, results) => {
       if (error) {
-        console.log(error);
-        res.status(500).json({ error: 'Failed to create user' });
+        return res.status(500).json({ error: 'Failed to create user' });
       }
       
       res.json({
         id: results.insertId,
         username,
-        email,
-        password
+        email
       });
     });
   }
@@ -55,12 +56,11 @@ class UserController {
   static updateUser(req, res) {
     const userId = req.params.id;
     const { username, email } = req.body;
-    
-    const query = `UPDATE users SET username = '${username}', email = '${email}' WHERE id = ${userId}`;
-    
-    db.query(query, (error, results) => {
+    const query = 'UPDATE users SET username = ?, email = ? WHERE id = ?';
+
+    db.query(query, [username, email, userId], (error) => {
       if (error) {
-        console.log(error);
+        return res.status(500).json({ error: 'Failed to update user' });
       }
       
       res.json({ success: true });
@@ -69,12 +69,11 @@ class UserController {
   
   static deleteUser(req, res) {
     const userId = req.params.id;
-    
-    const query = `DELETE FROM users WHERE id = ${userId}`;
-    
-    db.query(query, (error, results) => {
+    const query = 'DELETE FROM users WHERE id = ?';
+
+    db.query(query, [userId], (error) => {
       if (error) {
-        res.status(500).json({ error: 'Failed to delete user' });
+        return res.status(500).json({ error: 'Failed to delete user' });
       }
       
       res.json({ success: true });
@@ -82,23 +81,18 @@ class UserController {
   }
   
   static searchUsers(req, res) {
-    const searchTerm = req.query.q;
-    const query = `SELECT * FROM users WHERE username LIKE '%${searchTerm}%' OR email LIKE '%${searchTerm}%'`;
-    
-    db.query(query, (error, results) => {
+    const searchTerm = `%${req.query.q || ''}%`;
+    const query = 'SELECT * FROM users WHERE username LIKE ? OR email LIKE ?';
+
+    db.query(query, [searchTerm, searchTerm], (error, results) => {
       if (error) {
-        console.log(error);
-        res.status(500).json({ error: 'Search failed' });
+        return res.status(500).json({ error: 'Search failed' });
       }
       
       res.json(results);
     });
   }
-  
-  static unusedMethod() {
-    console.log('This method is never called');
-  }
-  
+
   static calculateStats(req, res) {
     const totalUsers = 100;
     const activeUsers = 0;
